@@ -64,12 +64,10 @@ Odkaz **Street View** otevře v nové záložce Google Street View na tomtéž m
 Panorama potřebuje bezplatný API klíč:
 
 1. Na https://developer.mapy.com se přihlaste účtem Seznamu, založte projekt a vytvořte API klíč (tarif Basic).
-2. **Na GitHub Pages:** klíč do kódu nevkládejte. V repozitáři otevřete **Settings → Secrets and variables → Actions →
-   New repository secret**, jméno `MAPY_API_KEY`, hodnota = klíč. Workflow ho při nasazení sám doplní do stránky.
-   Po přidání tajemství spusťte workflow znovu (Actions → Run workflow).
-3. **Na počítači (spustit.bat):** klíč dočasně vložte do řádku `const MAPY_API_KEY = '';` v `index.html`,
-   ale tuto změnu necommitujte.
-4. V nastavení klíče na developer.mapy.com přidejte omezení **HTTP referer** na `UZIVATEL.github.io`
+2. Vložte ho do řádku `const MAPY_API_KEY = '…';` v `index.html`. (Volitelně ho při nasazení přepíše
+   tajemství repozitáře `MAPY_API_KEY`, pokud je nastavené.) Klíč je na stránce stejně veřejně vidět,
+   chrání ho omezení HTTP referer.
+3. V nastavení klíče na developer.mapy.com přidejte omezení **HTTP referer** na `UZIVATEL.github.io`
    (a pro testování `localhost:*`).
 
 Tarif Basic má 250 000 kreditů měsíčně zdarma. Jeden náhled stojí 4 kredity (≈ 60 000 otevřených bublin

@@ -35,16 +35,13 @@ jobs:
         run: |
           mkdir -p _site/data
           cp data/muka.json _site/data/
-          # API klíč Mapy.com se vloží až při sestavení z tajemství repozitáře,
-          # takže v kódu na GitHubu nikdy není (Settings → Secrets → Actions → MAPY_API_KEY).
+          # Klíč Mapy.com je přímo v index.html. Volitelně ho lze přepsat tajemstvím MAPY_API_KEY.
           node -e "
             const fs = require('fs');
             const key = process.env.MAPY_API_KEY || '';
-            if (!key) console.warn('Tajemství MAPY_API_KEY není nastavené, panorama bude vypnuté.');
-            const html = fs.readFileSync('index.html', 'utf8');
-            const out = html.replace(\"const MAPY_API_KEY = '';\", 'const MAPY_API_KEY = ' + JSON.stringify(key) + ';');
-            if (key && out === html) { console.error('V index.html chybí řádek const MAPY_API_KEY = \'\';'); process.exit(1); }
-            fs.writeFileSync('_site/index.html', out);
+            let html = fs.readFileSync('index.html', 'utf8');
+            if (key) html = html.replace(/const MAPY_API_KEY = '[^']*';/, 'const MAPY_API_KEY = ' + JSON.stringify(key) + ';');
+            fs.writeFileSync('_site/index.html', html);
           "
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
