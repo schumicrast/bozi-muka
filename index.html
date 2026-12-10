@@ -119,11 +119,25 @@ body.raster .leaflet-tile-pane{filter:grayscale(1) sepia(.85) saturate(.9) contr
 
 @media (max-width:640px){
   .rose{display:none}
-  .cart{top:auto;bottom:16px;left:12px;width:calc(100vw - 24px);padding:12px 14px;max-height:70vh;overflow:auto}
-  .cart h1{font-size:24px;padding-right:76px}
-  .cart.closed .body{display:none}
-  .toggle{display:inline-block;position:absolute;right:10px;top:10px;min-height:34px;padding:4px 10px}
+  .cart{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;width:calc(100vw - 20px);padding:8px 12px;
+    max-height:58vh;overflow:auto;font-size:15px;box-shadow:0 0 0 3px rgba(233,217,180,.9),0 0 0 4px var(--ink2),0 6px 18px rgba(30,15,0,.45)}
+  .cart h1{font-size:19px;line-height:1.15;margin:2px 0;padding-right:84px}
+  .cart .sub{font-size:13px;margin:0 0 4px}
+  .cart .orn{margin:6px 0}
+  .row{min-height:32px;gap:8px}
+  .row input{width:18px;height:18px}
+  .row svg{width:16px;height:24px}
+  .search{font-size:15px;padding:6px 10px}
+  .btns{gap:6px;margin-top:8px}
+  .btn{font-size:14px;min-height:34px;padding:5px 10px}
+  .note{font-size:12px;margin-top:6px}
+  .cart.closed{padding:6px 12px}
+  .cart.closed .body,.cart.closed .sub{display:none}
+  .cart.closed h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toggle{display:inline-block;position:absolute;right:8px;top:6px;min-height:32px;padding:3px 10px}
   .leaflet-control-zoom{display:none}
+  .leaflet-control-attribution{margin-bottom:58px!important;font-size:10px}
+  .leaflet-control-scale{margin-bottom:62px!important}
   .load{bottom:auto;top:20px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -164,7 +178,7 @@ body.raster .leaflet-tile-pane{filter:grayscale(1) sepia(.85) saturate(.9) contr
 </svg>
 
 <section class="cart" id="cart">
-  <button class="btn toggle" id="tg" aria-expanded="true">Skrýt</button>
+  <button class="btn toggle" id="tg" aria-expanded="true">Skrýt ▾</button>
   <h1>Boží muka zemí Koruny české</h1>
   <p class="sub" id="sub">Pisaři sčítají znamení…</p>
   <div class="body">
@@ -438,7 +452,9 @@ function refresh(){
 let tmr; $('q').addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(refresh, 250); });
 $('fS').onchange = $('fC').onchange = refresh;
 
-$('tg').onclick = () => { const c = $('cart').classList.toggle('closed'); $('tg').textContent = c ? 'Ukázat' : 'Skrýt'; $('tg').setAttribute('aria-expanded', !c); };
+const setCart = c => { $('cart').classList.toggle('closed', c); $('tg').textContent = c ? 'Menu ▴' : 'Skrýt ▾'; $('tg').setAttribute('aria-expanded', !c); };
+$('tg').onclick = () => setCart(!$('cart').classList.contains('closed'));
+if (matchMedia('(max-width:640px)').matches) setCart(true);   /* na mobilu začínáme se sbaleným menu */
 
 let meMk;
 $('me').onclick = () => {
