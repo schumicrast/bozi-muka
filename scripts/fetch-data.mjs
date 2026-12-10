@@ -24,24 +24,29 @@ function normalize(els) {
   return out;
 }
 
-let json, lastErr;
-for (const url of URLS) {
-  try {
-    console.log('Dotazuji', url);
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'bozi-muka-mapa/1.0 (https://github.com/)', 'Referer': 'https://github.com/' },
-      body: 'data=' + encodeURIComponent(QUERY),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    json = await res.json();
-    break;
-  } catch (e) { lastErr = e; console.warn('Selhalo:', e.message); }
+// Overpass bývá přetížený: každý server zkusíme víckrát a výsledek s podezřele málo záznamy
+// (např. server bez databáze oblastí vrátí 0) bereme jako chybu a jdeme na další.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let json, items, lastErr;
+outer: for (let round = 0; round < 3; round++) {
+  for (const url of URLS) {
+    try {
+      console.log(`Dotazuji ${url} (pokus ${round + 1})`);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'bozi-muka-mapa/1.0 (https://github.com/)', 'Referer': 'https://github.com/' },
+        body: 'data=' + encodeURIComponent(QUERY),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      json = await res.json();
+      items = normalize(json.elements || []);
+      if (items.length < 1000) throw new Error(`podezřele málo záznamů (${items.length})${json.remark ? ': ' + json.remark : ''}`);
+      break outer;
+    } catch (e) { lastErr = e; items = null; console.warn('Selhalo:', e.message); }
+  }
+  if (round < 2) { console.log('Čekám minutu a zkusím to znovu…'); await sleep(60_000); }
 }
-if (!json) { console.error(lastErr); process.exit(1); }
-
-const items = normalize(json.elements);
-if (items.length < 1000) { console.error(`Podezřele málo záznamů (${items.length}), neukládám.`); process.exit(1); }
+if (!items) { console.error('Data se nepodařilo stáhnout:', lastErr?.message); process.exit(1); }
 
 await mkdir('data', { recursive: true });
 const generated = json.osm3s?.timestamp_osm_base || new Date().toISOString();
