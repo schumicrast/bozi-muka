@@ -461,7 +461,7 @@ loadData().then(({items, when}) => {
 {
   const $ = id => document.getElementById(id);
   const box = $('intro'); let back = null;
-  const open = () => { back = document.activeElement; box.hidden = false; $('introGo').focus(); };
+  const open = () => { back = document.activeElement; box.hidden = false; box.querySelector('.sheet').scrollTop = 0; $('introX').focus({preventScroll:true}); };
   const close = () => { box.hidden = true; try{ localStorage.setItem('bm-intro', '1'); }catch(e){} back?.focus?.(); };
   $('info').onclick = open; $('introGo').onclick = close; $('introX').onclick = close;
   box.addEventListener('click', e => { if(e.target === box) close(); });
