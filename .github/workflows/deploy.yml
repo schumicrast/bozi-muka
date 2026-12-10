@@ -28,7 +28,15 @@ jobs:
         with:
           node-version: 20
       - name: Stažení božích muk z OpenStreetMap
-        run: node scripts/fetch-data.mjs
+        run: |
+          # Když je Overpass přetížený, použijí se data z aktuálně nasazeného webu,
+          # aby nasazení změn ve stránce nezáviselo na dostupnosti Overpass.
+          if ! node scripts/fetch-data.mjs; then
+            OWNER="${GITHUB_REPOSITORY%%/*}"; REPO="${GITHUB_REPOSITORY#*/}"
+            URL="https://${OWNER,,}.github.io/${REPO}/data/muka.json"
+            echo "::warning::Overpass nedostupný, použiji předchozí data z $URL"
+            mkdir -p data && curl -fsSL "$URL" -o data/muka.json
+          fi
       - name: Příprava webu
         env:
           MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
