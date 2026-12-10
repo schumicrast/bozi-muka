@@ -350,6 +350,22 @@ function styleInk(){
     ]};
 }
 
+/* Jen popisky a hlavní cesty přes akvarel */
+function styleLabels(){
+  const ink='#3a2412';
+  return { version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources:{ om:{type:'vector', url:'https://tiles.openfreemap.org/planet'} },
+    layers:[
+      {id:'roads', type:'line', source:'om', 'source-layer':'transportation',
+        filter:['any',['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]],['all',['>=',['zoom'],12],['in',['get','class'],['literal',['tertiary','minor']]]]],
+        paint:{'line-color':ink, 'line-width':['interpolate',['linear'],['zoom'],7,.4,12,1.1,16,2.2], 'line-opacity':.55}},
+      {id:'places', type:'symbol', source:'om', 'source-layer':'place', filter:['in',['get','class'],['literal',['city','town','village']]],
+        layout:{'text-field':['coalesce',['get','name:cs'],['get','name']], 'text-font':['Noto Sans Italic'],
+          'text-size':['match',['get','class'],'city',17,'town',14,12]},
+        paint:{'text-color':ink, 'text-halo-color':'rgba(240,228,200,.8)', 'text-halo-width':1.5}},
+    ]};
+}
+
 /* Kreslené vzory pro rytinu: stromky a vlnky */
 function patternImage(draw, w, h){
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
@@ -375,11 +391,16 @@ function vector(styleFn, extra){
     if (e.id === 'waves' && !m.hasImage('waves')) m.addImage('waves', waves); }); });
   return l;
 }
+map.createPane('labels').style.zIndex = 450;
+map.getPane('labels').style.pointerEvents = 'none';
 const layers = {
   topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:17, maxNativeZoom:17,
     attribution:OSM_ATTR + ', SRTM | styl © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}),
-  water: L.tileLayer('https://tiles.stadiamaps.com/tiles/stamen_watercolor/{z}/{x}/{y}.jpg', {maxZoom:18, maxNativeZoom:16,
-    attribution:OSM_ATTR + ' | © <a href="https://stadiamaps.com/">Stadia Maps</a>, © <a href="https://stamen.com/">Stamen Design</a>'}),
+  water: L.layerGroup([
+    L.tileLayer('https://watercolormaps.collection.cooperhewitt.org/tile/watercolor/{z}/{x}/{y}.jpg', {maxZoom:18, maxNativeZoom:15,
+      attribution:OSM_ATTR + ' | akvarel © <a href="https://stamen.com/">Stamen Design</a> (CC BY 3.0), archiv Cooper Hewitt'}),
+    L.maplibreGL({pane:'labels', style:styleLabels(), attribution:OFM_ATTR})
+  ]),
   drawn: vector(styleDrawn, false),
   ink: vector(styleInk, true),
 };
