@@ -79,6 +79,8 @@ Google Street View nejde vložit přímo do stránky bez placeného klíče Goog
 
 ## Mapové podklady a licence
 
+- Vrstva **Kreslená** (výchozí): vlastní vektorový styl v `index.html` (funkce `styleDrawn`) nad dlaždicemi
+  [OpenFreeMap](https://openfreemap.org) (data OSM, schéma OpenMapTiles, zdarma bez klíče) a stínovaným reliéfem Esri.
 - Vrstva **Krajina**: OpenTopoMap (data OSM, vrstevnice SRTM). Ve stylu staré mapy působí nejlépe.
 - Vrstva **Cesty**: standardní dlaždice OpenStreetMap.
 - Sépiový pergamenový vzhled vzniká čistě v CSS, dlaždice se nijak neupravují.

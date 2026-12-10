@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
 #map{position:fixed;inset:0;background:var(--parch)}
 
 /* Podklad: dlaždice OSM přetavené do sépie */
-.leaflet-tile-pane{filter:grayscale(1) sepia(.85) saturate(.9) contrast(.88) brightness(1.06) hue-rotate(-8deg)}
+body.raster .leaflet-tile-pane{filter:grayscale(1) sepia(.85) saturate(.9) contrast(.88) brightness(1.06) hue-rotate(-8deg)}
 .leaflet-container{background:var(--parch);font-family:var(--body)}
 
 /* Papírová struktura, ztmavlé okraje a rám */
@@ -178,8 +178,9 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
     <div class="orn"></div>
     <input class="search" id="q" type="search" placeholder="Hledat podle jména či zasvěcení…" aria-label="Hledat">
     <div class="btns">
-      <button class="btn" id="lTopo" aria-pressed="true">Krajina</button>
-      <button class="btn" id="lOsm" aria-pressed="false">Cesty</button>
+      <button class="btn bb" data-k="drawn" aria-pressed="true">Kreslená</button>
+      <button class="btn bb" data-k="topo" aria-pressed="false">Krajina</button>
+      <button class="btn bb" data-k="osm" aria-pressed="false">Cesty</button>
       <button class="btn" id="me">Kde stojím</button>
       <button class="btn" id="info">O božích mukách</button>
     </div>
@@ -235,6 +236,9 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -269,22 +273,66 @@ L.control.zoom({position:'bottomright', zoomInTitle:'Přiblížit', zoomOutTitle
 L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 
-const layers = {
-  topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-    maxZoom:17, maxNativeZoom:17,
-    attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | styl © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}),
-  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>'})
-};
-let base = layers.topo.addTo(map);
-function setBase(key){
-  map.removeLayer(base); base = layers[key].addTo(map);
-  $('lTopo').setAttribute('aria-pressed', key==='topo'); $('lOsm').setAttribute('aria-pressed', key==='osm');
-  try{ localStorage.setItem('bm-base', key) }catch(e){}
+const OSM_ATTR = '© <a href="https://www.openstreetmap.org/copyright">přispěvatelé OpenStreetMap</a>';
+const OFM_ATTR = OSM_ATTR + ', <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>';
+const RELIEF = {type:'raster', tileSize:256, maxzoom:13, attribution:'reliéf © Esri',
+  tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}']};
+
+/* Styl B: kreslená mapa – pergamen, reliéf, tlumené lesy, inkoustové řeky a cesty */
+function styleDrawn(){
+  const ink='#4a2e16', ink2='#6b4a2a', water='#9fb0a4';
+  return { version:8, glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources:{ om:{type:'vector', url:'https://tiles.openfreemap.org/planet'}, relief:RELIEF },
+    layers:[
+      {id:'bg', type:'background', paint:{'background-color':'#e6d3a8'}},
+      {id:'relief', type:'raster', source:'relief', paint:{'raster-opacity':.35, 'raster-saturation':-1, 'raster-contrast':.2}},
+      {id:'wood', type:'fill', source:'om', 'source-layer':'landcover', filter:['==',['get','class'],'wood'],
+        paint:{'fill-color':'#9a9a62', 'fill-opacity':.42}},
+      {id:'wood-edge', type:'line', source:'om', 'source-layer':'landcover', filter:['==',['get','class'],'wood'], minzoom:10,
+        paint:{'line-color':'#6e6a3c', 'line-width':.6, 'line-opacity':.5}},
+      {id:'town', type:'fill', source:'om', 'source-layer':'landuse', filter:['in',['get','class'],['literal',['residential','suburb','neighbourhood']]],
+        paint:{'fill-color':'#b98b5e', 'fill-opacity':.35}},
+      {id:'water', type:'fill', source:'om', 'source-layer':'water', paint:{'fill-color':water}},
+      {id:'water-edge', type:'line', source:'om', 'source-layer':'water', paint:{'line-color':'#4f6b6a', 'line-width':1}},
+      {id:'river', type:'line', source:'om', 'source-layer':'waterway', filter:['in',['get','class'],['literal',['river','canal']]],
+        paint:{'line-color':'#58757a', 'line-width':['interpolate',['linear'],['zoom'],7,.8,12,2.2,16,4]}},
+      {id:'stream', type:'line', source:'om', 'source-layer':'waterway', minzoom:11, filter:['==',['get','class'],'stream'],
+        paint:{'line-color':'#6f8a8c', 'line-width':.8}},
+      {id:'path', type:'line', source:'om', 'source-layer':'transportation', minzoom:13, filter:['in',['get','class'],['literal',['track','path']]],
+        paint:{'line-color':ink2, 'line-width':.8, 'line-dasharray':[3,2], 'line-opacity':.8}},
+      {id:'minor', type:'line', source:'om', 'source-layer':'transportation', minzoom:11, filter:['in',['get','class'],['literal',['minor','tertiary','service']]],
+        paint:{'line-color':ink2, 'line-width':['interpolate',['linear'],['zoom'],11,.5,16,2], 'line-opacity':.85}},
+      {id:'major', type:'line', source:'om', 'source-layer':'transportation', filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]],
+        paint:{'line-color':ink, 'line-width':['interpolate',['linear'],['zoom'],7,.6,12,1.8,16,4]}},
+      {id:'rail', type:'line', source:'om', 'source-layer':'transportation', minzoom:9, filter:['==',['get','class'],'rail'],
+        paint:{'line-color':ink, 'line-width':1, 'line-dasharray':[4,3]}},
+      {id:'border', type:'line', source:'om', 'source-layer':'boundary', filter:['==',['get','admin_level'],2],
+        paint:{'line-color':'#8e1d17', 'line-width':2.2, 'line-dasharray':[5,2,1,2], 'line-opacity':.8}},
+      {id:'places', type:'symbol', source:'om', 'source-layer':'place', filter:['in',['get','class'],['literal',['city','town','village']]],
+        layout:{'text-field':['coalesce',['get','name:cs'],['get','name']], 'text-font':['Noto Sans Italic'],
+          'text-size':['match',['get','class'],'city',17,'town',14,12]},
+        paint:{'text-color':ink, 'text-halo-color':'rgba(233,217,180,.85)', 'text-halo-width':1.4}},
+    ]};
 }
-$('lTopo').onclick = () => setBase('topo');
-$('lOsm').onclick = () => setBase('osm');
-try{ if(localStorage.getItem('bm-base')==='osm') setBase('osm') }catch(e){}
+
+const layers = {
+  drawn: L.maplibreGL({style:styleDrawn(), attribution:OFM_ATTR + ', reliéf © Esri'}),
+  topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom:17, maxNativeZoom:17,
+    attribution:OSM_ATTR + ', SRTM | styl © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'}),
+  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:OSM_ATTR})
+};
+let base = null;
+function setBase(key){
+  if (!layers[key]) key = 'drawn';
+  if (base) map.removeLayer(base);
+  base = layers[key].addTo(map);
+  document.body.classList.toggle('raster', key !== 'drawn');
+  document.querySelectorAll('.bb').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
+  try{ localStorage.setItem('bm-base2', key) }catch(e){}
+}
+document.querySelectorAll('.bb').forEach(b => b.onclick = () => setBase(b.dataset.k));
+let startBase = 'drawn'; try{ startBase = localStorage.getItem('bm-base2') || 'drawn' }catch(e){}
+setBase(startBase);
 
 const iconHtml = id => `<svg width="24" height="36" viewBox="0 0 24 36"><use href="#i-${id}"/></svg>`;
 const icons = {
