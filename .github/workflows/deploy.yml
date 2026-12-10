@@ -1,0 +1,54 @@
+name: Aktualizace dat a nasazení na GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'   # každé pondělí ráno čerstvá data z OSM
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Stažení božích muk z OpenStreetMap
+        run: node scripts/fetch-data.mjs
+      - name: Příprava webu
+        env:
+          MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
+        run: |
+          mkdir -p _site/data
+          cp data/muka.json _site/data/
+          # API klíč Mapy.com se vloží až při sestavení z tajemství repozitáře,
+          # takže v kódu na GitHubu nikdy není (Settings → Secrets → Actions → MAPY_API_KEY).
+          node -e "
+            const fs = require('fs');
+            const key = process.env.MAPY_API_KEY || '';
+            if (!key) console.warn('Tajemství MAPY_API_KEY není nastavené, panorama bude vypnuté.');
+            const html = fs.readFileSync('index.html', 'utf8');
+            const out = html.replace(\"const MAPY_API_KEY = '';\", 'const MAPY_API_KEY = ' + JSON.stringify(key) + ';');
+            if (key && out === html) { console.error('V index.html chybí řádek const MAPY_API_KEY = \'\';'); process.exit(1); }
+            fs.writeFileSync('_site/index.html', out);
+          "
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
