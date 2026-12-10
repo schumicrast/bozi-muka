@@ -127,6 +127,24 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
   .load{bottom:auto;top:20px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Úvodní listina o božích mukách */
+.intro{position:fixed;inset:0;z-index:1100;background:rgba(30,15,5,.6);display:grid;place-items:center;padding:20px}
+.intro[hidden]{display:none}
+.intro .sheet{position:relative;width:min(640px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:26px 30px 22px;
+  background:linear-gradient(rgba(242,229,196,.98),rgba(226,204,158,.98));border:2px solid var(--ink2);border-radius:4px;
+  box-shadow:0 0 0 4px rgba(233,217,180,.95),0 0 0 6px var(--ink2),0 12px 40px rgba(20,10,0,.6)}
+.intro h2{font:700 32px/1.05 var(--title);color:var(--wax);margin:0 0 6px;text-wrap:balance}
+.intro .lead{font-style:italic;color:var(--ink2);margin:0 0 4px}
+.intro h3{font:700 20px/1.1 var(--title);color:var(--ink);margin:14px 0 4px}
+.intro p{margin:0 0 8px}
+.intro ul{margin:0 0 8px;padding-left:1.2em}
+.intro li{margin:2px 0}
+.intro li::marker{color:var(--wax)}
+.intro p.first::first-letter{float:left;font:700 54px/.8 var(--title);color:var(--wax);margin:6px 8px 0 0}
+.intro .act{display:flex;justify-content:flex-end;margin-top:14px}
+.intro .x{position:absolute;top:10px;right:10px;min-height:34px;padding:4px 10px}
+@media (max-width:640px){.intro .sheet{padding:20px 18px 16px}.intro h2{font-size:26px;padding-right:40px}}
 </style>
 </head>
 <body>
@@ -163,6 +181,7 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
       <button class="btn" id="lTopo" aria-pressed="true">Krajina</button>
       <button class="btn" id="lOsm" aria-pressed="false">Cesty</button>
       <button class="btn" id="me">Kde stojím</button>
+      <button class="btn" id="info">O božích mukách</button>
     </div>
     <p class="note" id="note">Data © přispěvatelé OpenStreetMap (ODbL).</p>
   </div>
@@ -171,6 +190,28 @@ html,body{margin:0;height:100%;background:#2a1a0c;color:var(--ink);font:17px/1.4
 <div class="pv" id="pv" hidden role="dialog" aria-label="Panorama"><div class="box">
   <div id="pano"></div><p class="msg" id="pvMsg"></p>
   <button class="btn x" id="pvX">Zavřít ✕</button></div></div>
+
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introH">
+ <div class="sheet">
+  <button class="btn x" id="introX" aria-label="Zavřít">✕</button>
+  <h2 id="introH">K čemu stávala boží muka</h2>
+  <p class="lead">Krátké slovo, než se vydáte na cestu krajinou.</p>
+  <div class="orn"></div>
+  <p class="first">Boží muka jsou drobné sakrální stavby u cest, na rozcestích a na okrajích polí. Obvykle mají podobu kamenného nebo zděného sloupku, nahoře s výklenkem pro obraz či sošku světce a se stříškou zakončenou křížkem. Jméno nesou po <i>umučení Páně</i>, protože původně připomínala Kristovo utrpení. Nejstarší u nás pocházejí z gotiky, nejvíce jich však vzniklo v baroku v 17. a 18. století. Kříže u cest pak hojně přibyly hlavně v 19. století.</p>
+  <h3>Co znamenala</h3>
+  <ul>
+   <li><b>Místo krátké modlitby.</b> Pocestný se u nich pokřižoval, poprosil o šťastnou cestu nebo poděkoval za návrat.</li>
+   <li><b>Rozcestník a orientační bod.</b> V krajině bez značených cest ukazovala směr, stála na rozcestích, u brodů a na hranicích katastrů a panství.</li>
+   <li><b>Zastavení procesí.</b> U nich se zastavovala poutní a prosebná procesí, třeba při žehnání polím o křížových dnech.</li>
+   <li><b>Ochrana a dík.</b> Lidé je stavěli jako prosbu o ochranu úrody a dobytka, nebo jako díky za odvrácení moru, požáru, války či za uzdravení.</li>
+   <li><b>Památka na událost.</b> Často připomínají neštěstí nebo náhlou smrt na tom místě, případně slib, který někdo složil.</li>
+  </ul>
+  <h3>A dnes</h3>
+  <p>Mnohá boží muka stojí na svém místě staletí a jsou kulturní památkou i svědectvím o tom, jak naši předkové žili a čemu věřili. Obce a spolky je obnovují, někde se u nich dodnes konají májové pobožnosti a pro turisty zůstávají milým orientačním bodem.</p>
+  <p>Mapa ukazuje boží muka, výklenkové kapličky a kříže, které dobrovolníci zapsali do OpenStreetMap. Chybí-li vám nějaké, můžete ho tam doplnit.</p>
+  <div class="act"><button class="btn" id="introGo">Vstoupit na mapu</button></div>
+ </div>
+</div>
 
 <div class="load" id="load">Rozvinuji mapu…</div>
 
@@ -415,6 +456,18 @@ loadData().then(({items, when}) => {
            : 'Servery Overpass bývají přetížené – zkuste stránku obnovit za pár minut.');
   console.error(e, e.details);
 });
+}
+/* Úvodní listina: ukáže se při první návštěvě, znovu přes tlačítko „O božích mukách“ */
+{
+  const $ = id => document.getElementById(id);
+  const box = $('intro'); let back = null;
+  const open = () => { back = document.activeElement; box.hidden = false; $('introGo').focus(); };
+  const close = () => { box.hidden = true; try{ localStorage.setItem('bm-intro', '1'); }catch(e){} back?.focus?.(); };
+  $('info').onclick = open; $('introGo').onclick = close; $('introX').onclick = close;
+  box.addEventListener('click', e => { if(e.target === box) close(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !box.hidden) close(); });
+  let seen = false; try{ seen = localStorage.getItem('bm-intro') === '1'; }catch(e){}
+  if(!seen) open();
 }
 </script>
 </body>
