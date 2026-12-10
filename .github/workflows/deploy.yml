@@ -50,6 +50,7 @@ jobs:
             let html = fs.readFileSync('index.html', 'utf8');
             if (key) html = html.replace(/const MAPY_API_KEY = '[^']*';/, 'const MAPY_API_KEY = ' + JSON.stringify(key) + ';');
             fs.writeFileSync('_site/index.html', html);
+            if (fs.existsSync('ukazka.html')) fs.writeFileSync('_site/ukazka.html', key ? fs.readFileSync('ukazka.html','utf8').replace(/const MAPY_API_KEY = '[^']*';/, 'const MAPY_API_KEY = ' + JSON.stringify(key) + ';') : fs.readFileSync('ukazka.html','utf8'));
           "
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
